@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# はじめてのプログラミング体験（ミニ占いジェネレータ）
 
-## Getting Started
+プログラミング初心者が、**会員登録なし**で・**約30分**で・ステップ式に JavaScript を体験できる Web サイトです。
+学習者はブラウザ上でコードを書いて実行し、最後に自分だけの「ミニ占いアプリ」を完成させます。
 
-First, run the development server:
+- 学ぶ言語: JavaScript（ブラウザ内で完結。サーバーでユーザーコードは実行しません）
+- スタック: Next.js 16 (App Router / TypeScript)
+- UI: 日本語
+- 8 ステップ: console.log → 変数 → 文字列連結 → 計算 → 配列 → ランダム → if 分岐 → 動くアプリ完成
+
+## 安全なコード実行の仕組み
+
+- console 出力のステップ: **Web Worker** で実行。別スレッドなので無限ループでも UI が固まらず、
+  2 秒で `worker.terminate()` してタイムアウト表示します（`lib/runner.ts`）。
+- 最終ステップの DOM 操作: `sandbox="allow-scripts"`（same-origin なし）の **iframe** で隔離実行します。
+
+## ローカル開発
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+本番ビルドと起動:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+npm run start
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Docker（Cloud Run 用）
 
-## Learn More
+`next.config.ts` で `output: "standalone"` を指定済み。マルチステージ Dockerfile を同梱しています。
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+docker build -t coding-trial .
+docker run -p 8080:8080 -e PORT=8080 coding-trial
+# http://localhost:8080
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Cloud Run へのデプロイ
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+ソースから直接デプロイ（Cloud Build がコンテナをビルド）:
 
-## Deploy on Vercel
+```bash
+gcloud run deploy coding-trial \
+  --source . \
+  --region asia-northeast1 \
+  --allow-unauthenticated
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+> プロジェクトは `gcloud config set project <PROJECT_ID>` で設定してください。
+> 公開サイトにする場合は `--allow-unauthenticated` を付けます。
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 主要ファイル
+
+| パス | 役割 |
+| --- | --- |
+| `lib/steps.ts` | 各ステップの説明・初期コード・ヒント・合格判定 |
+| `lib/runner.ts` | Web Worker 実行 / サンドボックス iframe の HTML 生成 |
+| `components/ExperienceApp.tsx` | 全体の状態管理・進捗（localStorage 保存） |
+| `components/CodeEditor.tsx` | CodeMirror エディタ |
+| `components/OutputConsole.tsx` | console 出力の表示 |
+| `components/SandboxRunner.tsx` | 最終ステップの iframe 表示 |
